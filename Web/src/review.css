@@ -1,0 +1,360 @@
+:root {
+  color-scheme: light dark;
+  font:
+    13px -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  background: Canvas;
+  color: CanvasText;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+#review-layout {
+  display: grid;
+  grid-template-columns: var(--review-tree-width, 240px) 5px minmax(0, 1fr);
+  height: 100%;
+}
+
+#review-layout:not(.review-files-open) {
+  grid-template-columns: 0 0 minmax(0, 1fr);
+}
+
+:where(#review-layout:not(.review-files-open)) #review-tree-panel,
+:where(#review-layout:not(.review-files-open)) #review-tree-divider {
+  visibility: hidden;
+}
+
+#review-layout.review-compact {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:where(.review-compact) #review-tree-panel,
+:where(.review-compact) #review-source {
+  grid-area: 1 / 1;
+}
+
+:where(.review-compact) #review-tree-divider {
+  display: none;
+}
+
+:where(.review-compact.review-files-open) #review-source {
+  visibility: hidden;
+}
+
+#review-tree-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+#review-tree-header {
+  padding: 8px;
+}
+
+.review-files-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+/* Secondary actions match the native small controls without a prominent frame. */
+.review-files-close,
+.review-annotation button {
+  box-sizing: border-box;
+  min-height: 24px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  color: CanvasText;
+  background: color-mix(in srgb, CanvasText 5%, Canvas);
+  border: 1px solid color-mix(in srgb, CanvasText 18%, Canvas);
+  border-radius: 5px;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.review-files-close:hover:enabled,
+.review-annotation button:hover:enabled {
+  background: color-mix(in srgb, CanvasText 9%, Canvas);
+}
+
+.review-files-close:active:enabled,
+.review-annotation button:active:enabled {
+  background: color-mix(in srgb, CanvasText 13%, Canvas);
+}
+
+.review-files-close:disabled,
+.review-annotation button:disabled {
+  color: GrayText;
+  background: color-mix(in srgb, CanvasText 3%, Canvas);
+  border-color: color-mix(in srgb, CanvasText 10%, Canvas);
+  cursor: default;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: 2px;
+}
+
+#review-code:focus-visible {
+  outline: 2px solid Highlight;
+  outline-offset: -2px;
+}
+
+#review-file-filter {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 5px 7px;
+  font: inherit;
+  color: CanvasText;
+  background: Canvas;
+  border: 1px solid color-mix(in srgb, CanvasText 50%, Canvas);
+  border-radius: 5px;
+}
+
+#review-type-changes {
+  max-height: 35%;
+  overflow: auto;
+  padding: 0 8px 6px;
+}
+
+:where(#review-type-changes) > p {
+  font-size: 11px;
+  margin: 2px 0 4px;
+  color: GrayText;
+}
+
+.review-replacement-file {
+  width: 100%;
+  border: 0;
+  border-radius: 4px;
+  padding: 4px 6px;
+  text-align: left;
+  font: inherit;
+  color: CanvasText;
+  background: Canvas;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.review-replacement-file:hover,
+.review-replacement-file[aria-pressed="true"] {
+  background: color-mix(in srgb, Highlight 15%, Canvas);
+}
+
+#review-tree-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+#review-tree-mount {
+  position: absolute;
+  inset: 0;
+  --trees-padding-inline-override: 6px;
+  --trees-bg-override: Canvas;
+  --trees-fg-override: CanvasText;
+}
+
+#review-tree-mount > file-tree-container {
+  height: 100%;
+}
+
+#review-tree-empty {
+  position: absolute;
+  inset: 0;
+  padding: 8px 12px;
+  margin: 0;
+  color: GrayText;
+}
+
+#review-tree-divider {
+  cursor: col-resize;
+  touch-action: none;
+  border-inline: 1px solid color-mix(in srgb, CanvasText 15%, Canvas);
+  background: Canvas;
+}
+
+#review-tree-divider:hover,
+#review-tree-divider:focus-visible {
+  background: Highlight;
+  outline: none;
+}
+
+#review-source {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+
+#review-code {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  --diffs-font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  --diffs-font-size: 12px;
+  --diffs-line-height: 20px;
+}
+
+#review-markdown {
+  contain: content;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px max(20px, calc((100% - 920px) / 2));
+}
+
+#review-notice:not([hidden]) {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  padding: 24px;
+  background: Canvas;
+  white-space: pre-wrap;
+  overflow: auto;
+}
+
+.review-file-notes {
+  flex: 0 0 auto;
+  max-height: 35%;
+  overflow: auto;
+}
+
+.review-file-notes[hidden] {
+  display: none;
+}
+
+.review-annotation p {
+  margin: 6px 0;
+}
+
+.review-annotation p:not(.review-annotation-state) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+}
+
+.review-annotation-state {
+  color: color-mix(in srgb, CanvasText 70%, Canvas);
+  font-size: 12px;
+}
+
+.review-annotation-state[data-phase="draft"],
+.review-note-empty {
+  color: var(--note-neutral);
+}
+
+.review-annotation-state[data-phase="submitted"],
+.review-annotation-state[data-phase="received"] {
+  color: var(--note-progress);
+}
+
+.review-annotation-state[data-phase="acknowledged"] {
+  color: var(--note-positive);
+}
+
+.review-range-outdated {
+  color: var(--note-attention);
+}
+
+.review-annotation {
+  --note-neutral: #485563;
+  --note-progress: #114f85;
+  --note-positive: #205b3c;
+  --note-attention: #764509;
+  margin: 8px 16px;
+  padding: 10px 12px;
+  border: 1px solid GrayText;
+  border-radius: 6px;
+  color: CanvasText;
+  background: Canvas;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    13px -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  .review-annotation {
+    --note-neutral: #cad2dd;
+    --note-progress: #abd6ff;
+    --note-positive: #a0e2b8;
+    --note-attention: #ffdb8f;
+  }
+}
+
+.review-annotation-outdated {
+  border-style: dashed;
+  color: color-mix(in srgb, CanvasText 75%, Canvas);
+}
+
+.review-annotation[role="button"] {
+  cursor: pointer;
+}
+
+.review-annotation[role="button"]:focus-visible {
+  outline: 2px solid AccentColor;
+  outline-offset: 1px;
+}
+
+.review-composer {
+  border-color: AccentColor;
+}
+
+.review-composer textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  margin: 8px 0;
+  padding: 6px 8px;
+  resize: vertical;
+  border: 1px solid GrayText;
+  border-radius: 5px;
+  color: CanvasText;
+  background: Canvas;
+  font: inherit;
+  white-space: pre-wrap;
+}
+
+.review-composer textarea:focus {
+  outline: 2px solid AccentColor;
+  outline-offset: -1px;
+}
+
+.review-composer footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.review-composer footer[hidden] {
+  display: none;
+}
+
+.review-composer footer .review-annotation-state {
+  flex: 1;
+}
+
+.review-composer .review-primary {
+  color: AccentColorText;
+  background: AccentColor;
+  border-color: AccentColor;
+}

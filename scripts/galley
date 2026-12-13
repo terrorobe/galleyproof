@@ -1,0 +1,95 @@
+#!/bin/bash
+set -euo pipefail
+
+APP=${GALLEY_APP:-"$HOME/Applications/Galley Proof.app"}
+
+usage() {
+    cat <<'EOF'
+Usage:
+  galley <checkout>
+  galley <file> [file ...]
+  galley --list [--json]
+  galley --close <file> [--json]
+  galley --close-all [--json]
+
+Review a local checkout or open Markdown files as tabs. Open files are selected
+instead of duplicated. Control commands query or close tabs without focusing
+the application.
+EOF
+}
+
+case "${1:-}" in
+    -h|--help)
+        usage
+        exit 0
+        ;;
+    -v|--version)
+        if [[ ! -f "$APP/Contents/Info.plist" ]]; then
+            echo "Galley Proof is not installed at $APP" >&2
+            exit 1
+        fi
+        if ! version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist" 2>/dev/null); then
+            echo "Could not read the Galley Proof version from $APP" >&2
+            exit 1
+        fi
+        echo "galley $version"
+        exit 0
+        ;;
+    --list)
+        [[ $# -eq 1 || ($# -eq 2 && "$2" == "--json") ]] || { echo "Usage: galley --list [--json]" >&2; exit 2; }
+        [[ -x "$APP/Contents/MacOS/GalleyProof" ]] || { echo "Galley Proof is not installed at $APP" >&2; exit 1; }
+        control=(--control-list)
+        [[ $# -eq 2 ]] && control+=(--json)
+        exec "$APP/Contents/MacOS/GalleyProof" "${control[@]}"
+        ;;
+    --close)
+        [[ $# -eq 2 || ($# -eq 3 && "$3" == "--json") ]] || { echo "Usage: galley --close <file> [--json]" >&2; exit 2; }
+        [[ -x "$APP/Contents/MacOS/GalleyProof" ]] || { echo "Galley Proof is not installed at $APP" >&2; exit 1; }
+        file=$2
+        [[ "$file" = /* ]] || file="$PWD/$file"
+        control=(--control-close "$file")
+        [[ $# -eq 3 ]] && control+=(--json)
+        exec "$APP/Contents/MacOS/GalleyProof" "${control[@]}"
+        ;;
+    --close-all)
+        [[ $# -eq 1 || ($# -eq 2 && "$2" == "--json") ]] || { echo "Usage: galley --close-all [--json]" >&2; exit 2; }
+        [[ -x "$APP/Contents/MacOS/GalleyProof" ]] || { echo "Galley Proof is not installed at $APP" >&2; exit 1; }
+        control=(--control-close-all)
+        [[ $# -eq 2 ]] && control+=(--json)
+        exec "$APP/Contents/MacOS/GalleyProof" "${control[@]}"
+        ;;
+esac
+
+if [[ $# -eq 0 ]]; then
+    usage >&2
+    exit 2
+fi
+if [[ ! -d "$APP" ]]; then
+    echo "Galley Proof is not installed at $APP" >&2
+    exit 1
+fi
+
+if [[ $# -eq 1 && "$1" != -* && -d "$1" ]]; then
+    # A second launch forwards --review to the existing profile owner.
+    checkout=$(cd -- "$1" && pwd -P)
+    exec /usr/bin/open -n -a "$APP" --args --review "$checkout"
+fi
+
+files=()
+for file in "$@"; do
+    if [[ "$file" == -* ]]; then
+        echo "Unknown option: $file" >&2
+        exit 2
+    fi
+    if [[ ! -f "$file" ]]; then
+        echo "Markdown file does not exist: $file" >&2
+        exit 1
+    fi
+    if [[ "$file" = /* ]]; then
+        files+=("$file")
+    else
+        files+=("$PWD/$file")
+    fi
+done
+
+exec /usr/bin/open -a "$APP" "${files[@]}"

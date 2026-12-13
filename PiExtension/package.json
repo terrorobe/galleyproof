@@ -1,0 +1,14 @@
+{
+  "name": "galley-pi-extension",
+  "private": true,
+  "type": "module",
+  "pi": {
+    "extensions": [
+      "./galley.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "typebox": "*"
+  }
+}

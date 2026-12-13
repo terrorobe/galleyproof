@@ -1,0 +1,6 @@
+.DS_Store
+.build/
+Web/node_modules/
+build/
+Sources/GalleyProof/Resources/Web/
+__pycache__/

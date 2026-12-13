@@ -1,0 +1,24 @@
+name: Test
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Web/package-lock.json
+      - name: Install test tools
+        run: |
+          command -v shellcheck || brew install shellcheck
+          npm install --global --no-audit --no-fund @earendil-works/pi-coding-agent@1.10.0
+      - run: make test
