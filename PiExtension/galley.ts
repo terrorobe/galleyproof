@@ -404,10 +404,19 @@ export function createGalleyProofExtension(
       name: "review_workspace",
       label: "Review workspace",
       executionMode: "sequential",
-      description:
-        "Manage code and Markdown review workspaces. Use close with one workspaceID to close a finished review owned by this session; release only gives up ownership and leaves the review open. If close is blocked, report the reason; never clear human work just to close. present stages a meaningful checkpoint and publishes only when the agent settles. For completed code changes, supply the intended comparison explicitly, preferably custom with exact base/target commits; omitted comparison retains the existing view. Documents-only reviews need a task title, not a checkout. Reuse the returned workspaceID for updates. To show its current view, use reveal with only workspaceID; it focuses an open review without claiming or presenting. Read and process human changes before acknowledging their exact revisions; never acknowledge merely to clear an update blocker. Ordinary writes do not open reviews. No Git/GitHub mutations or automatic fix/review loops. Requires an interactive Pi TUI. Omitted attachment lists retain drafts; remove closes attachments, never files; detach returns them to standalone windows.",
+      description: [
+        "Manage code and Markdown review workspaces in an interactive Pi TUI. Ordinary writes do not open reviews. No Git/GitHub mutations or automatic fix/review loops.",
+        'Inspect one workspace with {"action":"state","workspaceID":"<id>"}. Omit workspaceID to list workspaces.',
+        "For present, use checkout to start a code review or a title without checkout to start a document-only review. Update an existing review with its workspaceID. Never pass both checkout and workspaceID.",
+        "present stages a meaningful checkpoint for publication when the agent settles. A staged or queued update is not displayed. For completed code changes, supply the intended comparison explicitly, preferably custom with exact base/target commits. Omitting comparison retains the existing view.",
+        "Omitted attachment lists retain drafts. remove closes attachments, never files; detach returns them to standalone windows.",
+        "For acknowledge, pass only action, workspaceID and changes with the exact id and revision of each human change you read and processed. Never acknowledge merely to clear an update blocker.",
+        "For reveal, release and close, pass only action and workspaceID. reveal focuses the open review without claiming or presenting it. release gives up ownership and leaves the review open. Use close for a finished review owned by this session. If blocked, report the reason; never clear human work just to close.",
+      ].join(" "),
       promptGuidelines: [
         "Use review_workspace with the original workspaceID for the same review. If its lease expired, re-present the intended update there from the owning session. Report any remaining blocker and stop; ask before opening a standalone file, another workspace, or another Git worktree to show the same review.",
+        'Omit unused review_workspace fields rather than sending empty lists or placeholders. On "Unsupported review operation or fields.", check the actual arguments for that action before retrying.',
+        'After renaming an attached draft, call review_workspace with action "state" and the original workspaceID. Galley Proof follows verified renames. Include the old path in remove only if the workspace still lists it in drafts.',
       ],
       parameters: reviewParameters,
       outputSchema: {

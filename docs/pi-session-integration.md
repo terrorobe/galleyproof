@@ -63,7 +63,7 @@ Takeover does not redirect old batches. A human can explicitly **Send to current
 
 ## Instruction ownership
 
-The [user guide](guide.md) describes viewer operation, focus, restoration and CLI commands. The tool supplies the reuse and blocker-handling rule. User instructions set presentation preferences, body fidelity, approval and posting policy. Follow the [draft filename convention](guide.md#draft-filenames) for GitHub posting status and first-line body titles.
+The [user guide](guide.md) describes viewer operation, focus, restoration and CLI commands. The `review_workspace` tool explains which fields each action accepts, how to reuse a workspace, and how to handle blockers and renamed drafts. User instructions set presentation preferences, body fidelity, approval and posting policy. Follow the [draft filename convention](guide.md#draft-filenames) for GitHub posting status and first-line body titles.
 
 For automatic presentation, add a preference like this to your own Pi instructions:
 
