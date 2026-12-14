@@ -383,11 +383,7 @@ struct TreeViewFixture {
       contentRect: NSRect(x: 0, y: 0, width: 1100, height: 700),
       styleMask: [.borderless], backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
-    // Keep a layout host without displaying a window or intercepting user input.
-    window.alphaValue = 0
-    window.ignoresMouseEvents = true
-    window.hasShadow = false
-    window.isExcludedFromWindowsMenu = true
+    window.suppressTestPresentation()
     if includeControls {
       let hosting = NSHostingController(
         rootView: RepositoryReviewView(model: model, presentation: WorkspacePresentationModel()))

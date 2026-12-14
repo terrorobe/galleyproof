@@ -8,6 +8,14 @@ import XCTest
 @MainActor
 final class WorkspaceWindowUITests: XCTestCase {
   func testOuterLayoutMatchesAcrossCodeAndDocumentOnlyReviewsAndStatusChanges() async throws {
+    try await checkOuterLayout(tabbed: false)
+  }
+
+  func testLocalDesktopTabSwitchPreservesOuterLayout() async throws {
+    try await checkOuterLayout(tabbed: true)
+  }
+
+  private func checkOuterLayout(tabbed: Bool) async throws {
     let git = try GitReviewFixture()
     defer { git.remove() }
     try git.write("file.txt", "before\n")
@@ -28,7 +36,7 @@ final class WorkspaceWindowUITests: XCTestCase {
     }
     let codeWindow = try XCTUnwrap(code.window)
     let documentWindow = try XCTUnwrap(documents.window)
-    codeWindow.tabGroup?.addWindow(documentWindow)
+    if tabbed { try XCTUnwrap(codeWindow.tabGroup).addWindow(documentWindow) }
     let retainedModel = try XCTUnwrap(code.model)
     let retainedWebView = retainedModel.webView
     code.presentationModel.recovery = [
@@ -44,11 +52,14 @@ final class WorkspaceWindowUITests: XCTestCase {
         code.presentationModel.showing = feedback
         documents.presentationModel.showing = feedback
         code.focus(activate: false)
-        codeWindow.setContentSize(NSSize(width: width, height: 780))
+        let size = NSSize(width: width, height: 780)
+        codeWindow.setContentSize(size)
         codeWindow.contentView?.layoutSubtreeIfNeeded()
         try await Task.sleep(for: .milliseconds(40))
         let withCode = try outerFrames(code)
         documents.focus(activate: false)
+        // Only the tabbed case relies on AppKit transferring the size to the new tab.
+        if !tabbed { documentWindow.setContentSize(size) }
         documentWindow.contentView?.layoutSubtreeIfNeeded()
         try await Task.sleep(for: .milliseconds(40))
         XCTAssertEqual(try outerFrames(documents), withCode)
@@ -73,6 +84,7 @@ final class WorkspaceWindowUITests: XCTestCase {
     XCTAssertEqual(try outerFrames(documents), beforeStatus)
     XCTAssertEqual(NSApplication.shared.isActive, active)
     for window in [codeWindow, documentWindow] {
+      XCTAssertEqual(window.animationBehavior, .none)
       XCTAssertEqual(window.alphaValue, 0)
       XCTAssertFalse(window.isKeyWindow)
     }

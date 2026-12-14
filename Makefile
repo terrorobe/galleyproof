@@ -1,6 +1,6 @@
 WEB_DEPS_STAMP := Web/node_modules/.galley-installed
 
-.PHONY: web extension-test native-test test icon app app-smoke install clean
+.PHONY: web extension-test native-test test ci icon app app-smoke install clean
 
 $(WEB_DEPS_STAMP): Web/package.json Web/package-lock.json
 	cd Web && npm ci --no-audit --no-fund
@@ -17,9 +17,9 @@ extension-test: $(WEB_DEPS_STAMP)
 native-test: web
 	./scripts/test-native.sh
 
-test: web extension-test
+test ci: web extension-test
 	cd Web && npm test
-	./scripts/test-native.sh
+	./scripts/test-native.sh $(if $(filter ci,$@),--skip testLocalDesktop)
 	swift format lint --recursive Sources Tests scripts/build-icon.swift
 	shellcheck scripts/*.sh scripts/galley
 	./scripts/test-cli.sh

@@ -66,11 +66,7 @@ final class RepositoryReviewTests: XCTestCase {
       contentRect: NSRect(x: 0, y: 0, width: 1100, height: 700),
       styleMask: [.borderless], backing: .buffered, defer: false)
     window.isReleasedWhenClosed = false
-    // Keep a layout host without displaying a window or intercepting user input.
-    window.alphaValue = 0
-    window.ignoresMouseEvents = true
-    window.hasShadow = false
-    window.isExcludedFromWindowsMenu = true
+    window.suppressTestPresentation()
     window.contentView = model.webView
     window.orderBack(nil)
     defer {
@@ -286,7 +282,15 @@ final class RepositoryReviewTests: XCTestCase {
     XCTAssertTrue(view.window.ignoresMouseEvents)
   }
 
-  func testReviewWindowKeepsItsInitialBoundsAndRestoresUserFrame() async throws {
+  func testReviewWindowRestoresAnOpenNoteAfterClosing() async throws {
+    try await checkReviewWindowRestoration(resize: false)
+  }
+
+  func testLocalDesktopReviewWindowKeepsItsInitialBoundsAndRestoresUserFrame() async throws {
+    try await checkReviewWindowRestoration(resize: true)
+  }
+
+  private func checkReviewWindowRestoration(resize: Bool) async throws {
     let git = try GitReviewFixture()
     defer { git.remove() }
     try git.write("file.txt", "original\n")
@@ -305,18 +309,19 @@ final class RepositoryReviewTests: XCTestCase {
     try await waitUntil { !firstModel.isLoading && firstModel.location != nil }
     try await Task.sleep(for: .milliseconds(100))
     firstWindow.contentView?.layoutSubtreeIfNeeded()
-    let available = NSScreen.main?.visibleFrame ?? ReviewWorkspaceWindow.defaultFrame
-    XCTAssertEqual(firstWindow.frame.width, min(1420, available.width), accuracy: 1)
-    XCTAssertEqual(firstWindow.frame.height, min(900, available.height), accuracy: 1)
     XCTAssertEqual(firstWindow.contentMinSize, ReviewWorkspaceWindow.minimumContentSize)
-    XCTAssertGreaterThan(firstModel.webView.bounds.height, 400)
-
     var resized = firstWindow.frame
-    resized.size.width = max(firstWindow.minSize.width, resized.width - 80)
-    resized.size.height = max(firstWindow.minSize.height, resized.height - 60)
-    resized.origin.x += 15
-    resized.origin.y += 10
-    firstWindow.setFrame(resized, display: false)
+    if resize {
+      let available = NSScreen.main?.visibleFrame ?? ReviewWorkspaceWindow.defaultFrame
+      XCTAssertEqual(firstWindow.frame.width, min(1420, available.width), accuracy: 1)
+      XCTAssertEqual(firstWindow.frame.height, min(900, available.height), accuracy: 1)
+      XCTAssertGreaterThan(firstModel.webView.bounds.height, 400)
+      resized.size.width = max(firstWindow.minSize.width, resized.width - 80)
+      resized.size.height = max(firstWindow.minSize.height, resized.height - 60)
+      resized.origin.x += 15
+      resized.origin.y += 10
+      firstWindow.setFrame(resized, display: false)
+    }
     firstModel.addNote()
     firstModel.notes[0].body = "Retain this draft across window restoration"
     XCTAssertFalse(first.confirmClosing())  // The close transaction must capture the open note.
@@ -334,10 +339,12 @@ final class RepositoryReviewTests: XCTestCase {
     let secondModel = try XCTUnwrap(second.model)
     try await waitUntil { !secondModel.isLoading && secondModel.location != nil }
     secondWindow.contentView?.layoutSubtreeIfNeeded()
-    XCTAssertEqual(secondWindow.frame.minX, resized.minX, accuracy: 1)
-    XCTAssertEqual(secondWindow.frame.minY, resized.minY, accuracy: 1)
-    XCTAssertEqual(secondWindow.frame.width, resized.width, accuracy: 1)
-    XCTAssertEqual(secondWindow.frame.height, resized.height, accuracy: 1)
+    if resize {
+      XCTAssertEqual(secondWindow.frame.minX, resized.minX, accuracy: 1)
+      XCTAssertEqual(secondWindow.frame.minY, resized.minY, accuracy: 1)
+      XCTAssertEqual(secondWindow.frame.width, resized.width, accuracy: 1)
+      XCTAssertEqual(secondWindow.frame.height, resized.height, accuracy: 1)
+    }
     XCTAssertEqual(secondModel.notes.first?.body, "Retain this draft across window restoration")
     XCTAssertFalse(secondWindow.isVisible)
   }

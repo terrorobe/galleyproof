@@ -324,23 +324,39 @@ final class ReviewWindowTabsTests: XCTestCase {
     assertInvisible(f.workspace)
   }
 
+  private let otherControlTabModifiers: [NSEvent.ModifierFlags] = [
+    [.control, .option], [.control, .command], [.control, .function],
+  ]
+
+  func testLocalDesktopModifiedTabsReachTheFirstResponder() throws {
+    let f = try Fixture()
+    defer { f.dispose() }
+    let first = f.open("first")
+    _ = f.open("second")
+    let (window, probe) = try f.focusWithKeyProbe(first)
+    for modifiers in otherControlTabModifiers {
+      let count = probe.keyDowns
+      window.sendEvent(try tabEvent(window, modifiers: modifiers))
+      XCTAssertEqual(probe.keyDowns, count + 1, "Tab with modifiers: \(modifiers)")
+    }
+  }
+
   func testReviewShortcutLeavesOtherKeysAndOtherWindowsAlone() throws {
     let f = try Fixture()
     defer { f.dispose() }
     let first = f.open("first")
     let second = f.open("second")
-    f.workspace.focusReview(first, activate: false)
-    let window = try XCTUnwrap(first.window)
+    let (window, probe) = try f.focusWithKeyProbe(first)
     let secondWindow = try XCTUnwrap(second.window)
-    let probe = KeyEventProbe(frame: NSRect(x: 0, y: 0, width: 200, height: 100))
-    window.contentView?.addSubview(probe)
-    XCTAssertTrue(window.makeFirstResponder(probe))
-    for modifiers: NSEvent.ModifierFlags in [
-      [], .shift, [.control, .option], [.control, .command], [.control, .function],
-    ] {
+    for modifiers: NSEvent.ModifierFlags in [[], .shift] {
       let count = probe.keyDowns
       window.sendEvent(try tabEvent(window, modifiers: modifiers))
       XCTAssertEqual(probe.keyDowns, count + 1)
+      XCTAssertTrue(f.workspace.activeReview === first)
+    }
+    // AppKit may consume these before keyDown, but they must never switch reviews.
+    for modifiers in otherControlTabModifiers {
+      window.sendEvent(try tabEvent(window, modifiers: modifiers))
       XCTAssertTrue(f.workspace.activeReview === first)
     }
     let unrelated = try XCTUnwrap(
@@ -428,6 +444,14 @@ final class ReviewWindowTabsTests: XCTestCase {
         ReviewWorkspaceSession(
           drafts: [], selectedDraftPath: nil, frame: nil,
           id: id, title: "Review \(id)"))
+    }
+    func focusWithKeyProbe(_ review: ReviewWorkspaceWindow) throws -> (NSWindow, KeyEventProbe) {
+      workspace.focusReview(review, activate: false)
+      let window = try XCTUnwrap(review.window)
+      let probe = KeyEventProbe(frame: NSRect(x: 0, y: 0, width: 200, height: 100))
+      window.contentView?.addSubview(probe)
+      XCTAssertTrue(window.makeFirstResponder(probe))
+      return (window, probe)
     }
     func dispose() {
       workspace.onStateChange = nil

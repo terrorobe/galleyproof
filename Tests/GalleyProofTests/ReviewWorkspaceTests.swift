@@ -236,6 +236,26 @@ final class ReviewWorkspaceTests: XCTestCase {
   }
 
   func testRestoresWorkspaceSelectionAttachmentsAndMetadataTogether() async throws {
+    let (saved, restored) = try await roundTripWorkspace(moveWindow: false)
+    // AppKit can constrain the frame on restore, which also changes the presentation revision.
+    XCTAssertEqual(restored.id, saved.id)
+    XCTAssertEqual(restored.title, saved.title)
+    XCTAssertEqual(restored.root, saved.root)
+    XCTAssertEqual(restored.drafts, saved.drafts)
+    XCTAssertEqual(restored.selectedDraftPath, saved.selectedDraftPath)
+    XCTAssertEqual(restored.isOpen, saved.isOpen)
+    XCTAssertNotNil(restored.frame)
+    XCTAssertNotNil(restored.presentationRevision)
+  }
+
+  func testLocalDesktopRestoresMovedWorkspaceFrameAndRevision() async throws {
+    let (saved, restored) = try await roundTripWorkspace(moveWindow: true)
+    XCTAssertEqual(restored, saved)
+  }
+
+  private func roundTripWorkspace(moveWindow: Bool) async throws
+    -> (ReviewWorkspaceSession, ReviewWorkspaceSession)
+  {
     let fixture = try Fixture()
     defer { fixture.remove() }
     let first = fixture.workspace()
@@ -248,9 +268,11 @@ final class ReviewWorkspaceTests: XCTestCase {
     try await waitUntil { model.location != nil && !model.isLoading }
     model.addNote()
     model.notes[0].body = "Retain anchored feedback"
-    // Native tab groups constrain restored frames to the visible screen.
-    let origin = NSScreen.main?.visibleFrame.origin ?? .zero
-    review.window?.setFrameOrigin(NSPoint(x: origin.x + 80, y: origin.y + 80))
+    if moveWindow {
+      let window = try XCTUnwrap(review.window)
+      let origin = NSScreen.main?.visibleFrame.origin ?? .zero
+      window.setFrameOrigin(NSPoint(x: origin.x + 80, y: origin.y + 80))
+    }
     let saved = first.session()
     XCTAssertEqual(saved.frontmostReviewID, fixture.git.root.path)
     XCTAssertEqual(saved.reviews.first?.selectedDraftPath, comment.fileURL.path)
@@ -266,9 +288,10 @@ final class ReviewWorkspaceTests: XCTestCase {
     try await waitUntil { reopened.model?.notes.first?.body == "Retain anchored feedback" }
     XCTAssertEqual(reopened.bodyDocument?.fileURL, body.fileURL)
     XCTAssertEqual(reopened.selectedDocument?.fileURL, fixture.comment)
-    XCTAssertEqual(second.session().reviews.first, saved.reviews.first)
+    let live = second.session()
     XCTAssertEqual(second.controllers.count, 2)
-    XCTAssertTrue(second.session().windows.isEmpty)
+    XCTAssertTrue(live.windows.isEmpty)
+    return try (XCTUnwrap(saved.reviews.first), XCTUnwrap(live.reviews.first))
   }
 
   func testClosingWorkspaceRetainsConfigurationWithoutReopeningItAtLaunch() async throws {

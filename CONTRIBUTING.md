@@ -6,9 +6,14 @@ Install the [build prerequisites](README.md#build-and-install) and ShellCheck. T
 make test
 ```
 
-This builds both web renderers, checks the Pi extension against the installed SDK, and runs the web, native, CLI and installer tests. AppKit and WebKit tests need a logged-in macOS user session. Use `make native-test` for the native suite or, after `make web`, run a focused test through the wrapper:
+This builds both web renderers, checks the Pi extension against the installed SDK, and runs the web, native, CLI and installer tests. AppKit and WebKit tests need a logged-in macOS user session.
+
+GitHub Actions runs `make ci`, which omits only native test methods prefixed with `testLocalDesktop`. Reserve that prefix for checks that need the window manager to preserve exact frames or AppKit to deliver modified Tab events to the first responder. Keep workspace state, layout at explicit sizes and shortcut routing covered in CI.
+
+Use `make native-test` for the full native suite. After `make web`, you can run just the desktop checks or a specific suite through the wrapper:
 
 ```sh
+./scripts/test-native.sh --filter testLocalDesktop
 ./scripts/test-native.sh --filter ReviewWireIntegrationTests
 ```
 

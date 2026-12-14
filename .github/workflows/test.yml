@@ -21,4 +21,4 @@ jobs:
         run: |
           command -v shellcheck || brew install shellcheck
           npm install --global --no-audit --no-fund @earendil-works/pi-coding-agent@1.10.0
-      - run: make test
+      - run: make ci

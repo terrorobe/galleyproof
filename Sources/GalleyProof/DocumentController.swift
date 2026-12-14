@@ -202,6 +202,8 @@ extension NSWindow {
   }
 
   func suppressTestPresentation() {
+    // Invisible window animations can tie up worker threads while the display sleeps.
+    animationBehavior = .none
     alphaValue = 0
     ignoresMouseEvents = true
     hasShadow = false
